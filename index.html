@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>[hidden]{display:none!important}img{max-width:100%}</style>
+<title>礼物的漂流</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap">
+<style>
+/* Layout: one centered column over a night sky. The gift label tags are the loudest objects;
+   everything else stays quiet. Single dark look by choice (a night sky), so no light variant. */
+:root{
+  --bg:#0a1128; --panel:#111a38; --line:#2a3768;
+  --fg:#eef1fa; --muted:#a3aed0;
+  --good:#ffd479; --good-ink:#2b1e00;
+  --bad:#aebcff; --bad-ink:#10173d;
+  --warn:#ff9a85;
+  --f-display:'Noto Serif SC','Songti SC','STSong',serif;
+  --f-body:'Noto Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif;
+  --f-en:'Cormorant Garamond',Georgia,serif;
+  color-scheme:dark;
+}
+html,body{background-color:var(--bg)}
+body{
+  margin:0;color:var(--fg);font:15px/1.6 var(--f-body);
+  background-image:radial-gradient(1100px 560px at 50% -8%,#1b2c66 0%,transparent 62%);
+  background-repeat:no-repeat;
+  padding-block:20px 56px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.wrap{position:relative;z-index:1;max-width:860px;margin:0 auto}
+.wrap *{min-width:0}
+.en{display:block;font:italic 500 1.08em/1.2 var(--f-en);color:var(--muted);letter-spacing:.02em}
+small{font:italic 500 1.05em var(--f-en);color:var(--muted);margin-left:.45em}
+.who small{display:block;margin:0}
+
+header.top{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+h1{font:700 clamp(1.8rem,5.5vw,2.5rem)/1.15 var(--f-display);margin:0;letter-spacing:.06em}
+h1 .en{font-size:.5em;letter-spacing:.08em;margin-top:2px}
+h2{font:700 1.25rem/1.35 var(--f-display);margin:0 0 4px}
+h2 .en{font-size:.85em;font-weight:500}
+h3{font:700 1rem var(--f-display);margin:20px 0 8px}
+
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px;padding:0;list-style:none}
+.steps li{padding:5px 13px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--muted);text-align:center;line-height:1.3}
+.steps li .en{font-size:.95em}
+.steps li.on{border-color:var(--good);color:var(--fg);background:rgba(255,212,121,.1)}
+.steps li.on.drift{border-color:var(--bad);background:rgba(174,188,255,.12)}
+.steps li.past{opacity:.55}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+.lead{color:var(--muted);margin:0 0 14px}
+label.f{display:grid;gap:6px;margin-bottom:14px}
+input,textarea,select{
+  font:inherit;color:var(--fg);background:#0c1431;border:1px solid var(--line);border-radius:8px;
+  padding:10px 12px;min-height:44px;width:100%;box-sizing:border-box;
+}
+textarea{resize:vertical;min-height:84px}
+input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--good);outline-offset:2px}
+.btn{
+  font:500 15px/1.25 var(--f-body);min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid transparent;
+  cursor:pointer;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+}
+.btn .en{font-size:1em}
+.btn.primary{background:var(--good);color:var(--good-ink)}
+.btn.primary .en{color:inherit;opacity:.78}
+.btn.drift{background:var(--bad);color:var(--bad-ink)}
+.btn.drift .en{color:inherit;opacity:.78}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--fg)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.sm{min-height:36px;padding:3px 12px;font-size:13px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+
+.row{display:grid;grid-template-columns:96px auto 1fr 1fr;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.kw{display:flex;gap:8px;align-items:center}
+.kw input{flex:1}
+.prog{font:600 1rem var(--f-display);color:var(--good);margin-bottom:10px}
+
+/* the gift label: what players write on and stick to the real gift */
+.tag{
+  position:relative;display:inline-block;padding:10px 20px 10px 34px;border-radius:6px 16px 16px 6px;
+  font:700 1.3rem/1 var(--f-display);font-variant-numeric:tabular-nums;letter-spacing:.04em;
+}
+.tag::before{content:"";position:absolute;left:11px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 2px rgba(0,0,0,.3)}
+.tag.good{background:var(--good);color:var(--good-ink)}
+.tag.bad{background:var(--bad);color:var(--bad-ink)}
+.tag.mini{padding:6px 12px 6px 24px;font-size:1rem;flex:none}
+.tag.mini::before{left:8px;width:7px;height:7px;margin-top:-3.5px}
+.tag.big{padding:16px 30px 16px 52px;font-size:clamp(2.6rem,11vw,4.2rem)}
+.tag.big::before{left:18px;width:13px;height:13px;margin-top:-6.5px}
+
+.stage{text-align:center;padding:10px 0 4px}
+.stage .kwbig{font:700 clamp(1.6rem,6vw,2.4rem)/1.25 var(--f-display);margin:16px 0 4px;overflow-wrap:anywhere}
+.roll{font:700 1.7rem var(--f-display);text-align:center;padding:22px 8px;color:var(--good);overflow-wrap:anywhere}
+.roll.drift{color:var(--bad)}
+.holder{font:700 1.2rem var(--f-display);margin:12px 0 6px}
+.trail{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:8px 0 4px}
+.chip{padding:3px 12px;border:1px solid var(--line);border-radius:999px;font-size:14px}
+.chip.now{border-color:var(--bad);color:var(--bad);font-weight:500}
+.chip+.chip::before{content:"→";margin-right:8px;color:var(--muted)}
+.chip+.chip{border-left:1px solid var(--line)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;text-align:left}
+.msg{min-height:1.6em;margin-top:12px;font-weight:500}
+.msg.warn{color:var(--warn)}
+.msg.ok{color:var(--good)}
+.banner{border:1px solid var(--bad);background:rgba(174,188,255,.1);border-radius:10px;padding:10px 14px;margin-bottom:14px}
+
+ul.res{list-style:none;margin:0;padding:0}
+ul.res li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px;background:rgba(255,255,255,.02)}
+.card .gifts{display:grid;gap:8px;margin-top:10px}
+.card .g{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.empty{color:var(--muted);font-size:14px}
+
+.id{text-align:center;padding:6px 0 2px}
+.id .big{font:700 clamp(3rem,16vw,5rem)/1.1 var(--f-display);letter-spacing:.1em;color:var(--good)}
+.tags{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;margin:16px 0 4px}
+.tags .t{text-align:center}
+.tags .t .cap{margin-bottom:8px;font-size:14px}
+.points{font:700 2.6rem/1 var(--f-display);color:var(--good);text-align:center;margin:8px 0;font-variant-numeric:tabular-nums}
+.points::before{content:"★ ";font-size:.6em;vertical-align:.25em}
+.note{color:var(--muted);font-size:14px;text-align:center;margin:0}
+.manual{margin-bottom:14px}
+summary{cursor:pointer;font:700 1rem var(--f-display)}
+details.panel{padding:14px 20px}
+.screen .kwbig{font-size:clamp(2.4rem,9vw,6rem)}
+.screen .tag.big{font-size:clamp(4rem,16vw,10rem)}
+.screen .holder{font-size:clamp(1.6rem,5vw,3rem)}
+.screen .chip{font-size:clamp(1rem,2.5vw,1.6rem)}
+.left{font:700 1.5rem var(--f-display);color:var(--good);font-variant-numeric:tabular-nums}
+.left.neg{color:var(--warn)}
+.leftrow{display:flex;gap:10px;align-items:baseline;margin:6px 0 10px}
+.tally{display:grid;grid-template-columns:1fr 120px;gap:10px}
+ul.res li .amt{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--warn)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.krow{display:flex;gap:10px;align-items:center;padding:6px 0}
+.krow input{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+@media (max-width:640px){.cols{grid-template-columns:1fr;gap:8px}}
+</style>
+
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<main id="app" class="wrap"></main>
+
+<script>
+(function(){
+'use strict';
+const KEY='gift-drift-host-v2', MEKEY='gift-drift-me-v1', HKEY='gift-drift-hist-v1';
+const BASE_URL=/^https?:$/.test(location.protocol)?location.href.replace(/#.*$/,''):'';   /* this page's own address when hosted */
+const REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const bi=(zh,en)=>'<span class="zh">'+zh+'</span><span class="en">'+en+'</span>';
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=ri(0,i);[a[i],a[j]]=[a[j],a[i]];}return a;}
+const CN='零一二三四五六七八九十';
+function cn(n){if(n<=10)return CN[n];if(n<20)return '十'+CN[n-10];const t=Math.floor(n/10),u=n%10;return CN[t]+'十'+(u?CN[u]:'');}
+const star=n=>'星'+cn(n);
+const starBi=n=>star(n)+'<small>Star '+n+'</small>';
+
+/* A player's code packs star number, both gift numbers and starting points into 7 scrambled
+   characters, so nobody reads a gift number off it while handing codes out. */
+const MOD=1n<<30n,K=0x2545F491n|1n;
+const KINV=(()=>{let x=K;for(let i=0;i<6;i++){x=(x*(((2n-K*x)%MOD+MOD)%MOD))%MOD;}return x;})();
+function chk(t){let c=0;for(const ch of t)c+=parseInt(ch,36);return (c%36).toString(36).toUpperCase();}
+function enc(p){
+  const v=BigInt(((p.no*256+(p.goodNo-100))*256+(p.badNo-200))*128+p.pts);
+  const t=((v*K)%MOD).toString(36).toUpperCase().padStart(6,'0');return t+chk(t);
+}
+function dec(raw){
+  const c=String(raw).toUpperCase().replace(/[^0-9A-Z]/g,'');
+  if(c.length!==7||chk(c.slice(0,6))!==c[6])return null;
+  const s=BigInt(parseInt(c.slice(0,6),36));if(s>=MOD)return null;
+  let v=Number((s*KINV)%MOD);
+  const pts=v%128;v=(v-pts)/128;
+  const bad=v%256+200;v=(v-v%256)/256;
+  const good=v%256+100;const no=(v-v%256)/256;
+  if(no<1||no>60||pts<50||pts>100||good<101||good>160||bad<201||bad>260)return null;
+  return {no:no,good:good,bad:bad,pts:pts};
+}
+
+function fresh(){return {phase:'setup',n:6,base:BASE_URL,players:[],goods:[],bads:[],a1:{left:[],cur:null,res:[]},a2:{left:[],cur:null,res:[]}};}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.phase&&Array.isArray(s.players))return s;}catch(e){}return null;}
+let S=load()||fresh();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+const byNo=n=>S.players.find(p=>p.no===n);
+const gift=(list,no)=>list.find(g=>g.no===no);
+let busy=false,flash='';
+let hist=[];try{hist=JSON.parse(localStorage.getItem(HKEY)||'[]');if(!Array.isArray(hist))hist=[];}catch(e){hist=[];}
+function persistHist(){try{localStorage.setItem(HKEY,JSON.stringify(hist));}catch(e){}}
+function commit(before){hist.push(before);if(hist.length>30)hist.shift();persistHist();}
+const enc64=t=>btoa(unescape(encodeURIComponent(t)));
+const dec64=t=>decodeURIComponent(escape(atob(t.trim())));
+
+/* ---------- sky ---------- */
+const cv=$('#sky'),cx=cv.getContext('2d');let stars=[],W=0,H=0;
+function sky(){
+  W=cv.width=innerWidth;H=cv.height=innerHeight;
+  stars=Array.from({length:Math.round(W*H/9500)},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.3+.3,p:Math.random()*6.28,s:Math.random()*.9+.3}));
+  if(REDUCE)frame(0);
+}
+function frame(t){
+  cx.clearRect(0,0,W,H);
+  for(const s of stars){
+    cx.globalAlpha=Math.max(.12,REDUCE?.6:.35+.45*Math.sin(t/1000*s.s+s.p));
+    cx.fillStyle='#ffe2a6';cx.beginPath();cx.arc(s.x,s.y,s.r,0,6.283);cx.fill();
+  }
+  if(!REDUCE)requestAnimationFrame(frame);
+}
+addEventListener('resize',sky);
+
+/* ---------- helpers ---------- */
+async function copyText(text,btn){
+  let ok=false;
+  try{await navigator.clipboard.writeText(text);ok=true;}catch(e){}
+  if(!ok){const m=$('#manual');if(m){m.hidden=false;const t=m.querySelector('textarea');t.value=text;t.focus();t.select();}return false;}
+  if(btn){const old=btn.innerHTML;btn.innerHTML=bi('已复制','Copied');setTimeout(()=>{btn.innerHTML=old;},1500);}
+  return true;
+}
+const manualBox=()=>'<div id="manual" class="panel manual" hidden><p class="lead">'+bi('这个设备不能自动复制，请手动复制下面的文字。','This device cannot copy automatically. Please copy the text below by hand.')+'</p><textarea readonly></textarea></div>';
+function setMsg(html,kind){const m=$('#msg');if(m){m.className='msg'+(kind?' '+kind:'');m.innerHTML=html;}}
+function roll(labels,done,drift){
+  const box=$('#rollbox');
+  if(!box||REDUCE||labels.length<2){done();return;}
+  box.hidden=false;box.className='roll'+(drift?' drift':'');
+  let i=0;const t0=Date.now();
+  const iv=setInterval(()=>{box.textContent=labels[i++%labels.length];if(Date.now()-t0>1100){clearInterval(iv);done();}},75);
+}
+
+/* ---------- host views ---------- */
+function stepper(){
+  const idx={setup:0,kw:0,act1:1,act2:2,end:3}[S.phase];
+  const st=[['开场','Opening',''],['第一幕 · 拾光','Act I · Gathering Light',''],['第二幕 · 漂流','Act II · Drift',' drift'],['尾声','Epilogue','']];
+  return '<ol class="steps">'+st.map((s,i)=>'<li class="'+(i===idx?'on'+s[2]:(i<idx?'past':''))+'">'+bi(s[0],s[1])+'</li>').join('')+'</ol>';
+}
+function head(){
+  return '<header class="top"><h1>礼物的漂流<span class="en">Gift Drift</span></h1>'+
+    (S.phase!=='setup'?'<div class="actions" style="margin:0"><button class="btn ghost sm" data-act="undo"'+(hist.length?'':' disabled')+'>'+bi('撤销上一步','Undo')+'</button><a class="btn ghost sm" href="#screen" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">'+bi('大屏','Screen')+'</a><button class="btn ghost sm" data-act="newgame">'+bi('新游戏','New game')+'</button></div>':'')+'</header>'+stepper();
+}
+function viewSetup(){
+  return '<section class="panel"><h2>'+bi('开场','Opening')+'</h2>'+
+    '<p class="lead">'+bi('输入人数，系统给每位玩家生成编号、礼物编号和 50–100 的初始积分。你看不到哪个礼物编号属于谁。','Enter the number of players. Each one gets a star number, gift label numbers and 50–100 starting points. You will not see which gift number belongs to whom.')+'</p>'+
+    '<label class="f"><span>'+bi('玩家人数','Number of players')+'</span><input id="n" type="number" min="2" max="60" step="1" value="'+S.n+'"></label>'+
+    '<label class="f"><span>'+bi('本页的分享链接（用来复制通用链接）','This page\'s share link (used to copy the shared link)')+'</span><input id="base" type="url" placeholder="https://example.com/gift-drift.html" value="'+esc(S.base)+'"></label>'+
+    '<div class="actions"><button class="btn primary" data-act="create">'+bi('生成玩家卡','Create player cards')+'</button></div><div id="msg" class="msg" role="status"></div></section>';
+}
+function filled(){return S.goods.concat(S.bads).filter(g=>g.kw.trim()).length;}
+function kwCol(list,kind,zh,en){
+  return '<div><h3>'+bi(zh,en)+'</h3>'+list.map(g=>
+    '<label class="krow"><span class="tag mini '+kind+'">'+g.no+'</span><input data-k="'+kind+'" data-no="'+g.no+'" value="'+esc(g.kw)+'" maxlength="30" placeholder="关键词 · Keyword" aria-label="'+g.no+' keyword"></label>').join('')+'</div>';
+}
+function viewKw(){
+  return '<section class="panel"><h2>'+bi('发放玩家卡','Hand out the cards')+'</h2>'+
+    '<p class="lead">'+bi('把同一个通用链接发给所有人，再给每人发一串代码。代码是乱码，看不出礼物编号。','Send everyone the same shared link, then give each person one code. Codes are scrambled, so no gift number shows.')+'</p>'+
+    (S.base?'':'<p class="msg warn">'+bi('还没有填写本页链接，无法复制通用链接。','No page link was entered, so the shared link cannot be copied.')+'</p>')+manualBox()+
+    '<div class="actions" style="margin:0"><button class="btn ghost sm" data-act="copyshared">'+bi('复制通用链接','Copy shared link')+'</button><button class="btn ghost sm" data-act="copyall">'+bi('复制全部代码','Copy all codes')+'</button></div>'+
+    '<div class="chips">'+S.players.map((p,i)=>'<button class="btn ghost sm" data-act="copy" data-i="'+i+'">'+star(p.no)+' · '+bi('复制代码','Copy code')+'</button>').join('')+'</div></section>'+
+    '<section class="panel"><h2>'+bi('收集关键词','Collect keywords')+'</h2>'+
+    '<p class="lead">'+bi('玩家说出礼物上的编号和关键词，你填在对应编号旁。也可以粘贴玩家回执。','Players say the number on their gift and its keyword; type it next to that number. You can also paste player receipts.')+'</p>'+
+    '<div class="prog" id="prog"></div><div class="cols">'+kwCol(S.goods,'good','好礼物','Good gifts')+kwCol(S.bads,'bad','坏礼物','Bad gifts')+'</div>'+
+    '<h3>'+bi('粘贴玩家回执','Paste player receipts')+'</h3><textarea id="paste" placeholder="礼物回执|101|苹果|203|闹钟"></textarea>'+
+    '<div class="actions"><button class="btn ghost" data-act="import">'+bi('导入回执','Import receipts')+'</button></div>'+
+    '<div class="actions" style="margin-top:22px"><button class="btn primary" id="start" data-act="start1">'+bi('开始第一幕','Begin Act I')+'</button></div><div id="msg" class="msg" role="status"></div></section>';
+}
+function updateKw(){
+  const f=filled(),n=S.goods.length+S.bads.length,p=$('#prog'),b=$('#start');
+  if(p)p.textContent=f+' / '+n;
+  if(b)b.disabled=f<n;
+}
+function results1(){
+  const a=S.a1;if(!a.res.length)return '';
+  return '<section class="panel"><h2>'+bi('已成交','Sold')+'</h2><ul class="res">'+a.res.map(r=>{const g=gift(S.goods,r.gno);
+    return '<li><span class="tag mini good">'+g.no+'</span><span>'+esc(g.kw)+'</span><span>→ '+starBi(r.winner)+'</span><span class="en" style="display:inline">'+r.price+' pts</span></li>';}).join('')+'</ul></section>';
+}
+function viewAct1(){
+  const a=S.a1,n=S.goods.length;let body;
+  if(a.cur){
+    const g=gift(S.goods,a.cur);
+    body='<div class="stage"><span class="tag big good">'+g.no+'</span><div class="kwbig">'+esc(g.kw)+'</div>'+
+      '<p class="lead">'+bi('大家线下竞拍：10 积分起，每次加 1 积分，礼物的原主人不能参拍。成交后在这里输入。','Bid in person: start at 10 points, raise by 1. The giver cannot bid on their own gift. Enter the result here when it sells.')+'</p></div>'+
+      '<div class="form"><label class="f"><span>'+bi('成交价（积分）','Final price (points)')+'</span><input id="price" type="number" min="10" step="1" value="10"></label>'+
+      '<label class="f"><span>'+bi('得主','Winner')+'</span><select id="winner">'+S.players.map(p=>'<option value="'+p.no+'">'+star(p.no)+' · Star '+p.no+'</option>').join('')+'</select></label></div>'+
+      '<div class="actions" style="justify-content:center"><button class="btn primary" data-act="confirm1">'+bi('成交','Confirm sale')+'</button></div><div id="msg" class="msg" role="status" style="text-align:center"></div>';
+  }else if(a.left.length){
+    body='<div id="rollbox" hidden></div><div class="actions" style="justify-content:center"><button class="btn primary" data-act="draw1">'+bi('抽取下一件好礼物','Draw the next good gift')+'</button></div>';
+  }else{
+    body='<p class="lead" style="text-align:center">'+bi('好礼物全部送出了。','Every good gift has found a home.')+'</p><div class="actions" style="justify-content:center"><button class="btn drift" data-act="toact2">'+bi('进入第二幕 · 漂流','Begin Act II · Drift')+'</button></div>';
+  }
+  return '<section class="panel"><h2>'+bi('第一幕 · 拾光','Act I · Gathering Light')+'</h2><div class="prog">'+a.res.length+' / '+n+'</div>'+body+'</section>'+results1();
+}
+function results2(){
+  const a=S.a2;if(!a.res.length)return '';
+  return '<section class="panel"><h2>'+bi('已落定','Settled')+'</h2><ul class="res">'+a.res.map(r=>{const g=gift(S.bads,r.gno);
+    return '<li><span class="tag mini bad">'+g.no+'</span><span>'+esc(g.kw)+'</span><span>→ '+starBi(r.holder)+'</span></li>';}).join('')+'</ul></section>';
+}
+function viewAct2(){
+  const a=S.a2,n=S.bads.length;let body;
+  const banner=flash?'<div class="banner">'+flash+'</div>':'';flash='';
+  if(a.cur){
+    const g=gift(S.bads,a.cur.gno);
+    body='<div class="stage"><span class="tag big bad">'+g.no+'</span><div class="kwbig">'+esc(g.kw)+'</div>'+
+      '<div class="holder">'+bi('现在在 '+star(a.cur.holder)+' 手里','Now held by Star '+a.cur.holder)+'</div>'+
+      '<div class="trail">'+a.cur.trail.map((no,i)=>'<span class="chip'+(i===a.cur.trail.length-1?' now':'')+'">'+star(no)+'</span>').join('')+'</div></div>'+
+      '<div id="rollbox" hidden></div>'+
+      '<div class="actions" style="justify-content:center"><button class="btn drift" data-act="push">'+bi('不想要：付 1 积分，摇号推给别人','Pass it on: pay 1 point, draw someone else')+'</button>'+
+      '<button class="btn ghost" data-act="keep">'+bi('留下','Keep it')+'</button></div><div id="msg" class="msg" role="status" style="text-align:center"></div>';
+  }else if(a.left.length){
+    body='<div id="rollbox" hidden></div><div class="actions" style="justify-content:center"><button class="btn drift" data-act="draw2">'+bi('抽取下一件坏礼物','Draw the next bad gift')+'</button></div>';
+  }else{
+    body='<p class="lead" style="text-align:center">'+bi('所有礼物都有了归宿。','Every gift has landed.')+'</p><div class="actions" style="justify-content:center"><button class="btn primary" data-act="toend">'+bi('看尾声','See the epilogue')+'</button></div>';
+  }
+  return '<section class="panel">'+banner+'<h2>'+bi('第二幕 · 漂流','Act II · Drift')+'</h2><div class="prog">'+a.res.length+' / '+n+'</div>'+body+'</section>'+results2();
+}
+function viewEnd(){
+  const cards=S.players.map(p=>{
+    const won=S.a1.res.filter(r=>r.winner===p.no).map(r=>gift(S.goods,r.gno));
+    const held=S.a2.res.filter(r=>r.holder===p.no).map(r=>gift(S.bads,r.gno));
+    const g=won.map(g=>'<div class="g"><span class="tag mini good">'+g.no+'</span><span>'+esc(g.kw)+'</span></div>').join('')+
+            held.map(g=>'<div class="g"><span class="tag mini bad">'+g.no+'</span><span>'+esc(g.kw)+'</span></div>').join('');
+    return '<div class="card"><div class="who">'+starBi(p.no)+'</div><div class="gifts">'+(g||'<div class="empty">'+bi('空手而归','Empty-handed')+'</div>')+'</div></div>';
+  }).join('');
+  return '<section class="panel"><h2>'+bi('尾声','Epilogue')+'</h2><p class="lead">'+bi('每个人带走的礼物。积分始终没有公开。','What each person takes home. The points were never shown.')+'</p><div class="grid">'+cards+'</div></section>';
+}
+function backupPanel(){
+  if(S.phase==='setup')return '';
+  return '<details class="panel"><summary>'+bi('进度备份与恢复','Backup and restore')+'</summary><p class="lead" style="margin-top:12px">'+bi('复制一串进度文字存起来；换浏览器或设备时粘贴恢复。里面含有积分，请自己保管。','Copy a progress string and keep it. Paste it to restore on another browser or device. It contains the points, so keep it to yourself.')+'</p>'+
+    '<div class="actions"><button class="btn ghost sm" data-act="bkcopy">'+bi('复制进度','Copy progress')+'</button></div><textarea id="bkbox"></textarea>'+
+    '<div class="actions"><button class="btn ghost sm" data-act="bkrestore">'+bi('从文字恢复','Restore from text')+'</button></div><div id="bkmsg" class="msg" role="status"></div></details>';
+}
+function renderHost(){
+  const v={setup:viewSetup,kw:viewKw,act1:viewAct1,act2:viewAct2,end:viewEnd}[S.phase]();
+  $('#app').innerHTML=head()+v+backupPanel();
+  if(S.phase==='kw')updateKw();
+}
+
+/* ---------- entry and player views ---------- */
+function renderEntry(){
+  $('#app').innerHTML='<header class="top"><h1>礼物的漂流<span class="en">Gift Drift</span></h1></header>'+
+    '<section class="panel"><h2>'+bi('输入你的代码','Enter your code')+'</h2>'+
+    '<p class="lead">'+bi('主持人会单独发给你一串代码，7 个字母和数字。','The host will send you a personal code of 7 letters and digits.')+'</p>'+
+    '<label class="f"><span>'+bi('你的代码','Your code')+'</span><input id="code" autocomplete="off" autocapitalize="characters" placeholder="K7M2Q9X"></label>'+
+    '<div class="actions"><button class="btn primary" data-act="enter">'+bi('进入','Enter')+'</button></div><div id="msg" class="msg" role="status"></div></section>'+
+    '<p class="note"><a href="#host" style="color:var(--muted)">'+bi('主持人入口','Host entrance')+'</a></p>';
+}
+function renderPlayer(h){
+  const m=h.match(/^#p-(\d+)-(\d+)-(\d+)-(\d+)$/);
+  const me={no:+m[1],good:+m[2],bad:+m[3],pts:+m[4],gk:'',bk:''};
+  try{const o=JSON.parse(localStorage.getItem(MEKEY)||'null');if(o&&o.no===me.no&&o.good===me.good){me.gk=o.gk||'';me.bk=o.bk||'';}}catch(e){}
+  $('#app').innerHTML='<header class="top"><h1>礼物的漂流<span class="en">Gift Drift</span></h1></header>'+
+    '<section class="panel"><div class="id"><div class="lead" style="margin:0">'+bi('你是','You are')+'</div><div class="big">'+star(me.no)+'</div><div class="en">Star '+me.no+'</div></div>'+
+    '<div class="tags"><div class="t"><div class="cap">'+bi('好礼物编号','Good gift label')+'</div><span class="tag big good">'+me.good+'</span></div>'+
+    '<div class="t"><div class="cap">'+bi('坏礼物编号','Bad gift label')+'</div><span class="tag big bad">'+me.bad+'</span></div></div>'+
+    '<p class="note" style="margin-top:14px">'+bi('把编号写在标签上，贴到对应的礼物上，再放进公共区域。','Write each number on a label, stick it on the matching gift, then put the gift in the shared area.')+'</p></section>'+
+    '<section class="panel"><h2>'+bi('你的星光','Your starlight')+'</h2><div class="points">'+me.pts+'</div>'+
+    '<p class="note">'+bi('只有你看得到。系统会自动扣除，之后不再显示。下面的记账只存在你的手机里，主持人看不到。','Only you can see this. The system deducts automatically and will not show it again. The tally below stays on your phone; the host cannot see it.')+'</p>'+
+    '<h3>'+bi('我的记账','My tally')+'</h3><div class="leftrow"><span>'+bi('还剩','Left')+'</span><span id="left" class="left"></span></div>'+
+    '<div class="tally"><input id="tnote" maxlength="20" placeholder="花在哪 · What for" aria-label="What for"><input id="tamt" type="number" min="1" step="1" placeholder="积分 · Points" aria-label="Points spent"></div>'+
+    '<div class="actions"><button class="btn primary sm" data-act="tadd">'+bi('记一笔','Add')+'</button><button class="btn ghost sm" data-act="tpass">'+bi('推出礼物 −1','Passed a gift −1')+'</button></div>'+
+    '<ul class="res" id="tallylist"></ul></section>'+
+    '<section class="panel"><h2>'+bi('礼物关键词','Gift keywords')+'</h2>'+
+    '<p class="lead">'+bi('可以当面告诉主持人，也可以在这里填好，生成回执发给他。','Tell the host in person, or fill them in here and send the host a receipt.')+'</p>'+
+    '<label class="f"><span>'+bi('好礼物关键词','Good gift keyword')+'</span><input id="gk" maxlength="30" value="'+esc(me.gk)+'"></label>'+
+    '<label class="f"><span>'+bi('坏礼物关键词','Bad gift keyword')+'</span><input id="bk" maxlength="30" value="'+esc(me.bk)+'"></label>'+
+    '<div class="actions"><button class="btn primary" data-act="mkreceipt">'+bi('生成回执','Make receipt')+'</button></div>'+
+    '<div id="receipt" hidden><p class="lead" style="margin-top:16px">'+bi('把这一行发给主持人：','Send this line to the host:')+'</p><textarea id="rtext" readonly></textarea>'+
+    '<div class="actions"><button class="btn ghost" data-act="copyreceipt">'+bi('复制回执','Copy receipt')+'</button></div></div>'+manualBox()+'</section>'+
+    '<p class="note">'+bi('请截图保存这一页，或把编号抄在纸条上。','Take a screenshot of this page, or note the numbers on paper.')+'</p>';
+  const d=$('#app').dataset;d.no=me.no;d.good=me.good;d.bad=me.bad;d.pts=me.pts;
+  try{localStorage.setItem(MEKEY,JSON.stringify(me));}catch(e){}
+  drawTally();
+}
+const tkey=()=>{const d=$('#app').dataset;return 'gift-drift-tally-v1-'+d.no+'-'+d.good;};
+function getTally(){try{const t=JSON.parse(localStorage.getItem(tkey())||'[]');return Array.isArray(t)?t:[];}catch(e){return [];}}
+function setTally(t){try{localStorage.setItem(tkey(),JSON.stringify(t));}catch(e){}}
+function drawTally(){
+  const t=getTally(),left=+$('#app').dataset.pts-t.reduce((s,x)=>s+x.amt,0),l=$('#left'),ul=$('#tallylist');
+  if(!l||!ul)return;
+  l.textContent=left;l.className='left'+(left<0?' neg':'');
+  ul.innerHTML=t.length?t.map((x,i)=>'<li><span>'+esc(x.note||'—')+'</span><span class="amt">−'+x.amt+'</span><button class="btn ghost sm" data-act="tdel" data-i="'+i+'" aria-label="Delete">×</button></li>').join(''):'<li class="empty">'+bi('还没有记录','Nothing recorded yet')+'</li>';
+}
+function receiptText(){
+  const d=$('#app').dataset,clean=s=>s.replace(/[|｜\n]/g,' ').trim();
+  return '礼物回执|'+d.good+'|'+clean($('#gk').value)+'|'+d.bad+'|'+clean($('#bk').value);
+}
+
+/* ---------- screen mode (open in a second window and project it) ---------- */
+function renderScreen(){
+  S=load()||S;
+  let body;
+  if(S.phase==='act1'||S.phase==='act2'){
+    const two=S.phase==='act2',a=two?S.a2:S.a1,list=two?S.bads:S.goods,kind=two?'bad':'good';
+    const gno=a.cur==null?null:(two?a.cur.gno:a.cur);
+    const title='<h2 style="text-align:center">'+(two?bi('第二幕 · 漂流','Act II · Drift'):bi('第一幕 · 拾光','Act I · Gathering Light'))+'</h2><div class="prog" style="text-align:center">'+a.res.length+' / '+list.length+'</div>';
+    if(gno!=null){
+      const g=gift(list,gno);
+      body=title+'<div class="stage"><span class="tag big '+kind+'">'+g.no+'</span><div class="kwbig">'+esc(g.kw)+'</div>'+
+        (two?'<div class="holder">'+bi('现在在 '+star(a.cur.holder)+' 手里','Now held by Star '+a.cur.holder)+'</div><div class="trail">'+a.cur.trail.map((no,i)=>'<span class="chip'+(i===a.cur.trail.length-1?' now':'')+'">'+star(no)+'</span>').join('')+'</div>':'')+'</div>';
+    }else{
+      const last=a.res[a.res.length-1];let lastLine='';
+      if(last){const g=gift(list,last.gno);lastLine='<div class="stage"><div class="lead">'+bi('上一件','Previous')+'</div><span class="tag mini '+kind+'">'+g.no+'</span> '+esc(g.kw)+' → '+star(last.winner||last.holder)+(last.price?' · '+last.price:'')+'</div>';}
+      body=title+'<div class="stage"><div class="kwbig">'+bi('下一件礼物马上揭晓','The next gift is coming up')+'</div></div>'+lastLine;
+    }
+  }else if(S.phase==='end'){
+    body=viewEnd();
+  }else{
+    body='<div class="stage"><div class="kwbig">'+bi('游戏马上开始','The game is about to begin')+'</div></div>';
+  }
+  $('#app').innerHTML='<div class="screen"><h1 style="text-align:center">礼物的漂流<span class="en">Gift Drift</span></h1>'+body+'</div>';
+}
+addEventListener('storage',e=>{if(e.key===KEY&&location.hash==='#screen')renderScreen();});
+
+/* ---------- actions ---------- */
+function render(){
+  const h=location.hash;
+  if(/^#p-\d+-\d+-\d+-\d+$/.test(h))renderPlayer(h);
+  else if(h==='#host')renderHost();
+  else if(h==='#screen')renderScreen();
+  else{
+    let me=null;try{me=JSON.parse(localStorage.getItem(MEKEY)||'null');}catch(e){}
+    if(me&&me.no&&me.good&&me.bad&&me.pts!=null){location.replace('#p-'+me.no+'-'+me.good+'-'+me.bad+'-'+me.pts);return;}
+    renderEntry();
+  }
+}
+function finalize2(msg){
+  commit(JSON.stringify(S));
+  const a=S.a2;a.res.push({gno:a.cur.gno,holder:a.cur.holder});a.cur=null;flash=msg||'';save();render();
+}
+let armed=false,armTimer=0;
+$('#app').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||busy)return;
+  const act=b.dataset.act;
+  if(act==='create'){
+    const n=parseInt($('#n').value,10);
+    if(!(n>=2&&n<=60)){setMsg(bi('人数需要在 2 到 60 之间。','Players must be between 2 and 60.'),'warn');return;}
+    const base=$('#base').value.trim();
+    const nos=[...Array(n)].map((_,i)=>i+1),goods=shuffle(nos.map(x=>100+x)),bads=shuffle(nos.map(x=>200+x));
+    S=fresh();S.n=n;S.base=base;S.phase='kw';
+    S.players=nos.map((no,i)=>({no:no,goodNo:goods[i],badNo:bads[i],pts:ri(50,100)}));
+    S.goods=nos.map(x=>({no:100+x,kw:''}));S.bads=nos.map(x=>({no:200+x,kw:''}));
+    hist=[];persistHist();save();render();
+  }else if(act==='newgame'){
+    if(!armed){armed=true;b.innerHTML=bi('再点一次确认','Tap again to confirm');armTimer=setTimeout(()=>{armed=false;b.innerHTML=bi('新游戏','New game');},3000);}
+    else{clearTimeout(armTimer);armed=false;const base=S.base;S=fresh();S.base=base;hist=[];persistHist();save();render();}
+  }else if(act==='undo'){
+    if(!hist.length)return;
+    S=JSON.parse(hist.pop());persistHist();save();flash=bi('已撤销上一步','Undid the last step');render();
+  }else if(act==='bkcopy'){
+    const t=enc64(JSON.stringify(S));$('#bkbox').value=t;copyText(t,b);
+  }else if(act==='bkrestore'){
+    let o=null;try{o=JSON.parse(dec64($('#bkbox').value));}catch(e){}
+    if(!o||!o.phase||!Array.isArray(o.players)||!Array.isArray(o.goods)||!Array.isArray(o.bads)||!o.a1||!o.a2){const m=$('#bkmsg');m.className='msg warn';m.innerHTML=bi('这串文字不能恢复，请检查是否复制完整。','This text cannot be restored. Check that it was copied in full.');return;}
+    S=o;hist=[];persistHist();save();render();
+  }else if(act==='enter'){
+    const me=dec($('#code').value);
+    if(!me){setMsg(bi('代码不对，请检查后再试。','That code does not look right. Please check it.'),'warn');return;}
+    location.hash='p-'+me.no+'-'+me.good+'-'+me.bad+'-'+me.pts;
+  }else if(act==='copy'){
+    const p=S.players[+b.dataset.i];copyText('你是'+star(p.no)+'，你的代码：'+enc(p),b);
+  }else if(act==='copyall'){
+    copyText(S.players.map(p=>star(p.no)+' · Star '+p.no+'：'+enc(p)).join('\n'),b);
+  }else if(act==='copyshared'){
+    copyText((S.base||'').replace(/#.*$/,''),b);
+  }else if(act==='import'){
+    let ok=0;
+    $('#paste').value.split('礼物回执').slice(1).forEach(c=>{
+      const q=c.split(/[|｜]/).map(s=>s.trim());
+      const g=gift(S.goods,parseInt(q[1],10)),d=gift(S.bads,parseInt(q[3],10));
+      if(g&&d&&q[2]&&q[4]){g.kw=q[2];d.kw=q[4];ok++;}
+    });
+    save();renderHost();
+    setMsg(ok?bi('已导入 '+ok+' 条回执。','Imported '+ok+' receipts.'):bi('没有找到可用的回执。','No usable receipts found.'),ok?'ok':'warn');
+  }else if(act==='start1'){
+    commit(JSON.stringify(S));S.a1={left:S.goods.map(g=>g.no),cur:null,res:[]};S.phase='act1';save();render();
+  }else if(act==='draw1'||act==='draw2'){
+    const a=act==='draw1'?S.a1:S.a2,list=act==='draw1'?S.goods:S.bads;
+    busy=true;b.disabled=true;
+    const before=JSON.stringify(S);
+    const k=ri(0,a.left.length-1),gno=a.left[k];
+    roll(a.left.map(no=>gift(list,no).kw),()=>{
+      commit(before);a.left.splice(k,1);
+      if(act==='draw1')a.cur=gno;else{const h=ri(1,S.players.length);a.cur={gno:gno,holder:h,trail:[h]};}
+      busy=false;save();render();
+    },act==='draw2');
+  }else if(act==='confirm1'){
+    const price=parseInt($('#price').value,10),w=parseInt($('#winner').value,10);
+    if(!(price>=10)){setMsg(bi('起拍价是 10 积分。','The starting bid is 10 points.'),'warn');return;}
+    const p=byNo(w);
+    if(p.goodNo===S.a1.cur){setMsg(bi('礼物的原主人不能拍自己的礼物，请重新选得主','The giver cannot bid on their own gift. Choose another winner.'),'warn');return;}
+    if(p.pts<price){setMsg(bi('积分不够','Not enough points'),'warn');return;}
+    commit(JSON.stringify(S));p.pts-=price;S.a1.res.push({gno:S.a1.cur,winner:w,price:price});S.a1.cur=null;save();render();
+  }else if(act==='toact2'){
+    commit(JSON.stringify(S));S.a2={left:S.bads.map(g=>g.no),cur:null,res:[]};S.phase='act2';save();render();
+  }else if(act==='push'){
+    const cur=S.a2.cur,p=byNo(cur.holder);
+    if(p.pts<1){finalize2(bi('积分不够，礼物留在 '+star(p.no)+' 手里','Not enough points. The gift stays with Star '+p.no));return;}
+    const before=JSON.stringify(S);p.pts-=1;
+    const others=S.players.filter(x=>x.no!==cur.holder),next=others[ri(0,others.length-1)];
+    busy=true;b.disabled=true;
+    roll(others.map(x=>star(x.no)),()=>{commit(before);cur.holder=next.no;cur.trail.push(next.no);busy=false;save();render();},true);
+  }else if(act==='keep'){
+    finalize2(bi('礼物留在 '+star(S.a2.cur.holder)+' 手里','The gift stays with Star '+S.a2.cur.holder));
+  }else if(act==='toend'){
+    commit(JSON.stringify(S));S.phase='end';save();render();
+  }else if(act==='mkreceipt'){
+    const g=$('#gk').value.trim(),k=$('#bk').value.trim();
+    if(!g||!k){return;}
+    const d=$('#app').dataset;
+    try{localStorage.setItem(MEKEY,JSON.stringify({no:+d.no,good:+d.good,bad:+d.bad,pts:+d.pts,gk:g,bk:k}));}catch(e){}
+    $('#rtext').value=receiptText();$('#receipt').hidden=false;
+  }else if(act==='copyreceipt'){
+    copyText($('#rtext').value,b);
+  }else if(act==='tadd'||act==='tpass'){
+    const amt=act==='tpass'?1:parseInt($('#tamt').value,10);
+    if(!(amt>=1))return;
+    const t=getTally();t.push({note:act==='tpass'?'推礼物 · Passed a gift':$('#tnote').value.trim(),amt:amt});
+    setTally(t);$('#tnote').value='';$('#tamt').value='';drawTally();
+  }else if(act==='tdel'){
+    const t=getTally();t.splice(+b.dataset.i,1);setTally(t);drawTally();
+  }
+});
+$('#app').addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset&&t.dataset.k){
+    const g=gift(t.dataset.k==='good'?S.goods:S.bads,+t.dataset.no);
+    if(g){g.kw=t.value;save();updateKw();}
+  }
+});
+addEventListener('hashchange',render);
+render();sky();if(!REDUCE)requestAnimationFrame(frame);
+})();
+</script>
+
+</body>
+</html>
